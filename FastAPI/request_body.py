@@ -32,3 +32,12 @@ def create_enroll(
         "student": student,
         "course": course
     }
+
+app2= FastAPI()
+
+@app2.post("/create-user")
+def create_user(user: dict):
+    return{
+        "message":"user created",
+        "data": user
+    }
