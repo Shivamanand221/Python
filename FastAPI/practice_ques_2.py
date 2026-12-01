@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Path, Query, Request, Response, Header, Cookie, File, UploadFile, Form, HTTPException, Depends
 from fastapi.responses import JSONResponse
+import jwt
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from datetime import datetime, timedelta, timezone
 from pydantic import BaseModel, Field
@@ -99,9 +100,9 @@ def post_login(response: Response):
     }
 
 #que-10
-app20=FastAPI()
+app10=FastAPI()
 
-@app20.post("/upload")
+@app10.post("/upload")
 def post_image(file: UploadFile = File()):
     return{
         "name": file.filename
@@ -116,7 +117,7 @@ products= {
     3: {"name": "Keyboard", "price": 1500}
 }
 
-@app11.get("products/{id}")
+@app11.get("/products/{id}")
 def get_product(id: int):
     if id not in products:
         raise HTTPException(
@@ -145,4 +146,92 @@ def verify_api_key(x_api_key: str= Header()):
 def endpoint(api_key: str= Depends(verify_api_key)):
     return{
         "message": "you have accessed"
+    }
+
+
+#que-13
+app13=FastAPI()
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+
+@app13.post("/token")
+def login(form_data: OAuth2PasswordRequestForm= Depends()):
+    if form_data.username !="rohan" or form_data.password!="12345":
+        raise HTTPException(
+            status_code= 401,
+            detail= "Invalid username or password"
+        )
+    return {
+        "access_token": "abc123",
+        "token_type": "bearer"
+    }
+
+@app13.get("/profile")
+def get_profile(token: str= Depends(oauth2_scheme)):
+    return {
+        "token": token
+    }
+
+#que-14
+app14=FastAPI()
+
+SECRET_KEY= "my-secret-key"
+
+oauth2_scheme= OAuth2PasswordBearer(tokenUrl="token")
+
+class exp:
+    def __init__(self, username, role):
+        self.username=username
+        self.role= role
+        self.exp_time= datetime.now(timezone.utc)+ timedelta(minutes=2)
+
+@app14.post("/token")
+def post_token(form_data: exp= Depends()):
+
+    if form_data.username!="rohan" or form_data.role!= "student":
+        raise HTTPException(
+            status_code= 403,
+            detail= "Invalid credentials"
+        )
+
+    data= {
+        "username": form_data.username,
+        "role": form_data.role,
+        "exp": form_data.exp_time
+    }
+
+    token= jwt.encode(
+        data,
+        SECRET_KEY,
+        algorithms=["HS256"]
+    )
+
+    return {
+        "token": token,
+        "token_type": "Bearer"
+    }
+
+@app14.get("/profile")
+def get_profile(token: str= Depends(oauth2_scheme)):
+    try:
+        exp_token= jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms= ["HS256"]
+        )
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(
+            status_code=401,
+            detail="Token expired"
+        )
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token"
+        )
+
+    return {
+        "username": exp_token["username"],
+        "role": exp_token["role"],
+        "exp_time": exp_token["exp_time"]
     }
