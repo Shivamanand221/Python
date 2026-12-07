@@ -2,7 +2,7 @@ from fastapi import FastAPI, Query
 
 app= FastAPI()
 
-"""
+
 @app.get("/users")
 def get_users(name):
     return {"Name":name}
@@ -26,11 +26,11 @@ def get_category(
         "price": price,
         "age": age
         }
-"""
 
-#@app.get("/products/{product_id}")
-#def get_product(product_id: int):
-#    return {"product_id": product_id}
+
+@app.get("/products/{product_id}")
+def get_product(product_id: int):
+    return {"product_id": product_id}
 
 @app.get("/users/{user_id}/orders/{order_id}")
 def get_order(user_id: int, order_id: int):
