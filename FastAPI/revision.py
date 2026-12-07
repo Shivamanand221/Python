@@ -1,7 +1,8 @@
 from fastapi import FastAPI, Path, Query, status, Header, Cookie, Response, Form, File, UploadFile, Depends, HTTPException
 from pydantic import BaseModel, Field
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials, HTTPBasic, HTTPBasicCredentials, OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from jose import jwt
+from jose import jwt, JWTError
+from datetime import datetime, timezone, timedelta
 
 app = FastAPI()
 
@@ -450,4 +451,102 @@ def get_profile(token: str= Depends(oauth2_scheme)):
 
     return {"message": "Login successful"}
 
+SECRET_KEY= "mysecretkey"
+ALGORITHM= "HS256"
+
+payload= {
+    "sub": "rahul",
+    "role": "admin"
+}
+
+token= jwt.encode(
+    payload,
+    SECRET_KEY,
+    algorithm= ALGORITHM
+)
+try:
+    decoded = jwt.decode(
+        token,
+        SECRET_KEY,
+        algorithms=[ALGORITHM]
+    )
+except JWTError:
+    raise HTTPException(
+        status_code=401,
+        detail="Invalid code"
+    )
+
+print(decoded)
+
+
 app23=FastAPI()
+
+SECRET_KEY= "mysecretkey"
+ALGORITHM= "HS256"
+
+oauth2_scheme= OAuth2PasswordBearer(tokenUrl="token")
+
+@app23.post("/token")
+def post_token(form_data: OAuth2PasswordRequestForm= Depends()):
+    if form_data.username != "rahul" or form_data.password != "12345":
+        raise HTTPException(
+            status_code= 401,
+            detail= "Invalid credentials"
+        )
+
+    payload= {
+        "sub": "rahul",
+        "role": "admin",
+        "exp": datetime.now(timezone.utc)+ timedelta(minutes=30)
+    }
+
+    access_token= jwt.encode(
+        payload,
+        SECRET_KEY,
+        algorithm=ALGORITHM
+    )
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer"
+    }
+
+def verify_token(token: str= Depends(oauth2_scheme)):
+    try:
+        decoded= jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+        return decoded
+    
+    except JWTError:
+        raise HTTPException(
+            status_code= 401,
+            detail= "Invalid token"
+        )
+
+@app23.get("/profile")
+def get_profile(user: dict= Depends(verify_token)):
+    return{
+        "username": user["sub"],
+        "role": user["role"]
+    }
+
+@app23.get("/dashboard")
+def get_dashboard(user: dict= Depends(verify_token)):
+    return{
+        "message": f"Welcome {user['sub']}",
+        "role": user['role']
+    }
+
+@app23.get("/admin")
+def get_admin(user: dict= Depends(verify_token)):
+    if user["role"] != "admin":
+        raise HTTPException(
+            status_code= 403,
+            detail= "Forbidden"
+        )
+    return {
+        "meassage": "Welcome admin"
+    }
