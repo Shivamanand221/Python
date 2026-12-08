@@ -103,3 +103,38 @@ async def middleware_key(request: Request, call_next):
 @app5.get("/hello")
 def hello():
     return {"message":"Hello"}
+
+
+app6=FastAPI()
+
+@app6.middleware("http")
+async def my_middleware(request: Request, call_next):
+    
+    start_time= time.time()
+
+    print(request.url)
+
+    response= await call_next(request)
+
+    end_time= time.time()
+
+    print(end_time-start_time)
+
+    return response
+
+app7= FastAPI()
+
+@app7.middleware("http")
+async def middle_ware(request: Request, call_next):
+
+    start_time= time.time()
+
+    print(request.url, request.method)
+
+    response= await call_next(request)
+
+    print(response.status_code)
+    
+    print(time.time()-start_time)
+
+    return response

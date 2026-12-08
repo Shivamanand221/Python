@@ -1,8 +1,11 @@
-from fastapi import FastAPI, Path, Query, status, Header, Cookie, Response, Form, File, UploadFile, Depends, HTTPException
+from fastapi import FastAPI, Path, Query, status, Header, Cookie, Response, Form, File, UploadFile, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials, HTTPBasic, HTTPBasicCredentials, OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
 from datetime import datetime, timezone, timedelta
+import time
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 app = FastAPI()
 
@@ -550,3 +553,85 @@ def get_admin(user: dict= Depends(verify_token)):
     return {
         "meassage": "Welcome admin"
     }
+
+app24= FastAPI()
+
+@app24.middleware("http")
+async def middle_ware(request: Request, call_next):
+    
+    start_time= time.time()
+
+    print(request.url, request.method)
+
+    response= await call_next(request)
+
+    progress_time= time.time()-start_time
+
+    print(response.status_code)
+
+    response.headers["X-Progress-Time"]= str(progress_time)
+
+    return response
+
+@app24.middleware("http")
+async def middleware1(request: Request, call_next):
+
+    print("Middleware1-Before")
+    response= await call_next(request)
+    print("Middleware1-After")
+
+    return response
+
+@app24.middleware("http")
+async def middleware2(request: Request, call_next):
+
+    print("Middleware2-Before")
+    response= await call_next(request)
+    print("Middleware2-After")
+
+    return response
+
+app24.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials= True,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"]
+)
+
+@app24.get("/users")
+def get_users():
+    return{
+        "users": ["Rahul", "Aman"]
+    }
+
+class post_name(BaseModel):
+    name: str= "Shivam"
+
+@app24.post("/users")
+def post_users(name: post_name):
+    return{
+        "message": "User Created",
+        "name": name.name
+    }
+
+
+app25= FastAPI()
+
+products= {
+    1: "Laptop",
+    2: "Mobile"
+}
+
+@app25.get("/products/{product_id}")
+def get_product(product_id: int):
+
+    if product_id not in products:
+        raise HTTPException(
+            status_code= 404,
+            detail= "product not found"
+        )
+    return {
+        "product": products[product_id]
+    }
+
