@@ -1,5 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel
 
 app= FastAPI()
 
@@ -159,3 +161,62 @@ def withdrawal(account_id: int, withdrawal_amount: int):
         "message": "Withdrawal successful",
         "remaining_balance": balances[account_id]
     }
+
+app6= FastAPI()
+
+app6.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error"}
+    )
+
+@app6.get("/test")
+def test():
+    result= 10/0
+    return {"result": result}
+
+app7= FastAPI()
+
+@app7.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code= 500,
+        content={
+            "success": False,
+            "message": "Internal Server Error",
+            "code": 500
+        }
+    )
+
+@app7.get("/products/{product_id}")
+def get_products(product_id: int):
+    if product_id==1:
+        return {"product_id": product_id}
+
+    raise HTTPException(
+        status_code=404,
+        detail= "Product not found"
+    )
+
+
+app8= FastAPI()
+
+class User(BaseModel):
+    name: str
+    age:int
+
+@app8.exception_handler(RequestValidationError)
+async def validation_exception_handler(request:Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "success": False,
+            "message": "Validation failed",
+            "errors": exc.errors()
+        }
+    )
+
+@app8.post("/users")
+def post_user(user: User):
+    return user
