@@ -83,3 +83,80 @@ async def new_tasks():
         "task1": result_a,
         "task2": result_b
     }
+
+app4= FastAPI()
+
+async def get_user():
+    await asyncio.sleep(2)
+    return "User Data"
+
+async def get_payment():
+    await asyncio.sleep(3)
+    return "Payment data"
+
+async def get_order():
+    await asyncio.sleep(2)
+    return "order data"
+
+@app4.get("/dashboard")
+async def dashboard():
+    user, payment, order= await asyncio.gather(
+        get_user(),
+        get_payment(),
+        get_order()
+    )
+    return {
+        "user": user,
+        "payment": payment,
+        "order": order
+    }
+
+app5= FastAPI()
+
+async def get_products():
+    await asyncio.sleep(2)
+    return "Product data"
+
+async def get_user():
+    await asyncio.sleep(3)
+    return "User Data"
+
+async def get_order():
+    await asyncio.sleep(1)
+    return "order data"
+
+@app5.get("/dashboard")
+async def dashboard():
+    products, user, order= await asyncio.gather(
+        get_products(),
+        get_user(),
+        get_order()
+    )
+    return {
+        "products": products,
+        "user": user,
+        "order": order
+    }
+
+app6= FastAPI()
+
+async def get_user():
+    await asyncio.sleep(3)
+    return "User data"
+
+async def get_orders():
+    await asyncio.sleep(2)
+    return "Order data"
+
+@app6.get("/dashboard")
+async def dashboard():
+    task= asyncio.create_task(get_user())
+    
+    order= await get_orders()
+    user= await task
+    
+
+    return {
+        "user": user,
+        "order": order
+    }

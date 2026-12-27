@@ -109,3 +109,16 @@ def add_user(user_id: int, background_tasks: BackgroundTasks):
     return {
         "message": "user registered successfully"
     }
+
+app7= FastAPI()
+
+async def process_payment(order_id: int):
+    await asyncio.sleep(2)
+    print(f" payment of order {order_id} is processing")
+
+@app7.post("/payment")
+async def post_payment(order_id: int, background_tasks: BackgroundTasks):
+    background_tasks.add_task(process_payment, order_id)
+    return {
+        "message": "Payment processing started"
+    }
