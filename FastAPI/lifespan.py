@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
+from sqlalchemy.ext.asyncio import create_async_engine
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -54,3 +55,26 @@ def home():
     return {
         "redis_status": app.state.redis
     }
+
+
+DATABASE_URL = "postgresql+asyncpg://postgres:password@localhost:5432/mydb"
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    # Startup
+    engine = create_async_engine(DATABASE_URL)
+
+    app.state.engine = engine
+
+    print("Database engine created")
+
+    try:
+        yield
+
+    finally:
+        # Shutdown
+        await engine.dispose()
+        print("Database engine disposed")
+
+app = FastAPI(lifespan=lifespan)
