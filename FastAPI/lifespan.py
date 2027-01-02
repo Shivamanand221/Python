@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import create_async_engine
+import httpx
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -78,3 +79,54 @@ async def lifespan(app: FastAPI):
         print("Database engine disposed")
 
 app = FastAPI(lifespan=lifespan)
+
+DATABASE_URL = "postgresql+asyncpg://postgres:password@localhost:5432/mydb"
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    # Startup
+    engine = create_async_engine(DATABASE_URL)
+
+    app.state.engine = engine
+
+    print("Database engine created")
+
+    try:
+        yield
+
+    finally:
+        # Shutdown
+        await engine.dispose()
+        print("Database engine disposed")
+
+app = FastAPI(lifespan=lifespan)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    # Startup
+    async with httpx.AsyncClient() as client:
+        app.state.http_client = client
+
+        print("HTTP client initialized")
+
+        yield
+
+    # Shutdown
+    print("HTTP client closed")
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+@app.get("/users")
+async def get_users(request: Request):
+
+    client = request.app.state.http_client
+
+    response = await client.get(
+        "https://jsonplaceholder.typicode.com/users"
+    )
+
+    return response.json()
